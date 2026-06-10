@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Vistoria Técnica de Campo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+  :root {
+    --ink:#0f1923; --paper:#f5f0e8; --rule:#d4c9b0; --accent:#c8441a;
+    --accent2:#1a6bc8; --ok:#1a8a4a; --muted:#7a7060; --field-bg:#fffdf7;
+    --shadow:0 2px 12px rgba(15,25,35,.10); --rec:#c8441a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;padding-bottom:80px;}
+
+  header{background:var(--ink);color:var(--paper);padding:22px 24px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:3px solid var(--accent);}
+  header h1{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.5px;line-height:1.2;}
+  header h1 span{color:var(--accent);}
+  .doc-num{font-family:'DM Mono',monospace;font-size:.75rem;opacity:.55;white-space:nowrap;}
+
+  .tabs{display:flex;background:var(--ink);padding:0 16px;gap:2px;overflow-x:auto;}
+  .tab{padding:10px 14px;font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;color:var(--muted);border-radius:8px 8px 0 0;cursor:pointer;transition:all .2s;border:none;background:transparent;letter-spacing:.3px;white-space:nowrap;}
+  .tab:hover{color:var(--paper);background:rgba(255,255,255,.07);}
+  .tab.active{background:var(--paper);color:var(--ink);}
+
+  .body{max-width:860px;margin:0 auto;padding:24px 20px;}
+  .pane{display:none;} .pane.active{display:block;}
+
+  .card{background:var(--field-bg);border:1px solid var(--rule);border-radius:12px;padding:22px 22px 18px;margin-bottom:18px;box-shadow:var(--shadow);}
+  .card-title{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .card-title::after{content:'';flex:1;height:1px;background:var(--rule);}
+
+  .row{display:grid;gap:14px;margin-bottom:14px;}
+  .row.col2{grid-template-columns:1fr 1fr;} .row.col3{grid-template-columns:1fr 1fr 1fr;} .row.col1{grid-template-columns:1fr;}
+  .field label{display:block;font-size:.72rem;font-weight:500;color:var(--muted);margin-bottom:5px;letter-spacing:.3px;}
+  .field input,.field select,.field textarea{width:100%;background:white;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);transition:border-color .15s;outline:none;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(26,107,200,.12);}
+  .field textarea{resize:vertical;min-height:80px;line-height:1.6;}
+
+  /* CHECKLIST */
+  .cl-item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;margin-bottom:6px;border:1.5px solid transparent;background:white;transition:all .15s;}
+  .cl-item.ok{background:#f0faf4;border-color:#a7ddb8;} .cl-item.nok{background:#fff5f0;border-color:#f5b8a0;} .cl-item.na{background:#f8f8f8;border-color:#ddd;opacity:.65;}
+  .cl-label{font-size:.88rem;line-height:1.4;user-select:none;} .cl-note{font-size:.75rem;color:var(--muted);display:block;margin-top:2px;}
+  .cl-btns{display:flex;gap:6px;}
+  .cl-btn{width:34px;height:34px;border-radius:7px;border:1.5px solid var(--rule);background:var(--paper);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-weight:700;}
+  .cl-btn.active-ok{background:var(--ok);color:white;border-color:var(--ok);} .cl-btn.active-nok{background:var(--accent);color:white;border-color:var(--accent);} .cl-btn.active-na{background:#999;color:white;border-color:#999;}
+  .cl-num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:'DM Mono',monospace;font-size:.65rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .progress-bar-wrap{background:var(--rule);border-radius:999px;height:8px;margin:8px 0 4px;overflow:hidden;}
+  .progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ok),#27c768);transition:width .4s;width:0%;}
+  .progress-label{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);display:flex;justify-content:space-between;}
+
+  /* FOTOS */
+  .foto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+  .foto-slot{aspect-ratio:4/3;border:2px dashed var(--rule);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:white;cursor:pointer;font-size:.72rem;color:var(--muted);position:relative;overflow:hidden;transition:border-color .15s;}
+  .foto-slot:hover{border-color:var(--accent2);}
+  .foto-slot input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .foto-slot .foto-ico{font-size:1.6rem;}
+  .foto-slot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:8px;}
+  .foto-legendas{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+  .foto-leg-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;}
+  .foto-leg-num{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);white-space:nowrap;}
+  .foto-leg-input{width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:7px 10px;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--ink);outline:none;background:white;}
+  .foto-leg-input:focus{border-color:var(--accent2);}
+
+  /* ── GRAVADOR (Web Speech API) ── */
+  .recorder-wrap{background:white;border-radius:12px;padding:20px;border:2px solid var(--rule);margin-bottom:16px;}
+  .rec-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .rec-btn{width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.6rem;transition:all .2s;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+  .rec-btn.idle     {background:#fee2e2;color:var(--rec);}
+  .rec-btn.idle:hover{background:#fecaca;}
+  .rec-btn.recording{background:var(--rec);color:white;box-shadow:0 0 0 6px rgba(200,68,26,.25);animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(200,68,26,.25);}50%{box-shadow:0 0 0 12px rgba(200,68,26,.06);}}
+  .rec-info{flex:1;min-width:120px;}
+  .rec-status{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.5px;}
+  .rec-timer{font-family:'DM Mono',monospace;font-size:1.4rem;font-weight:500;color:var(--ink);margin-top:3px;letter-spacing:1px;}
+  .rec-mini-btn{padding:9px 16px;border-radius:8px;font-family:'Syne',sans-serif;font-size:.76rem;font-weight:700;border:1.5px solid var(--rule);background:var(--paper);cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;}
+  .rec-mini-btn:hover{background:#e5e7eb;}
+  .rec-mini-btn.primary{background:var(--accent2);color:white;border-color:var(--accent2);}
+  .rec-mini-btn.primary:hover{background:#145ca0;}
+  .rec-mini-btn.danger{background:var(--accent);color:white;border-color:var(--accent);}
+  .rec-mini-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  /* live transcript feed */
+  .live-feed{background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:8px;padding:10px 12px;min-height:48px;font-size:.87rem;line-height:1.65;color:#0c4a6e;font-style:italic;margin-top:12px;display:none;}
+  .live-feed.show{display:block;}
+  .live-feed .interim{opacity:.5;}
+
+  .transcription-box{margin-top:14px;}
+  .transcription-box label{font-size:.72rem;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .transcription-box textarea{width:100%;background:white;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--ink);resize:vertical;min-height:110px;line-height:1.65;outline:none;}
+  .transcription-box textarea:focus{border-color:var(--accent2);}
+  .dot-spin{width:10px;height:10px;border-radius:50%;background:var(--accent2);animation:dotpulse .8s infinite alternate;display:inline-block;}
+  @keyframes dotpulse{from{opacity:.3;transform:scale(.7);}to{opacity:1;transform:scale(1);}}
+
+  /* ASSUNTOS */
+  .assunto-list{display:flex;flex-direction:column;gap:8px;}
+  .assunto-row{display:flex;gap:8px;align-items:flex-start;}
+  .assunto-num{min-width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:'DM Mono',monospace;font-size:.65rem;display:flex;align-items:center;justify-content:center;margin-top:10px;flex-shrink:0;}
+  .assunto-input{flex:1;border:1.5px solid var(--rule);border-radius:8px;padding:9px 12px;font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--ink);outline:none;background:white;}
+  .assunto-input:focus{border-color:var(--accent2);}
+  .assunto-del{width:32px;height:32px;border-radius:7px;border:1.5px solid var(--rule);background:var(--paper);cursor:pointer;font-size:.85rem;margin-top:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .assunto-del:hover{background:#fee2e2;border-color:#fca5a5;}
+
+  /* ACTIONS */
+  .actions{position:fixed;bottom:0;left:0;right:0;background:var(--ink);border-top:3px solid var(--accent);padding:12px 24px;display:flex;gap:10px;justify-content:flex-end;z-index:100;}
+  .btn{padding:11px 22px;border-radius:8px;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.3px;border:none;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;}
+  .btn-ghost{background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.25);}
+  .btn-ghost:hover{border-color:var(--paper);}
+  .btn-ok{background:var(--ok);color:white;} .btn-ok:hover{background:#146e3a;}
+  .btn-pdf{background:var(--accent);color:white;} .btn-pdf:hover{background:#a83514;}
+  .btn-copy{background:#374151;color:white;}
+
+  .preview-box{background:white;border:1px solid var(--rule);border-radius:12px;padding:28px;font-size:.85rem;line-height:1.8;display:none;white-space:pre-wrap;font-family:'DM Mono',monospace;}
+  .preview-box.show{display:block;}
+
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:white;padding:12px 24px;border-radius:999px;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;}
+  .toast.show{opacity:1;}
+
+  .status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:700;font-family:'Syne',sans-serif;letter-spacing:.5px;}
+  .badge-rascunho{background:#fef3c7;color:#92400e;} .badge-concluido{background:#d1fae5;color:#065f46;}
+
+  .audio-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+  .audio-item{background:white;border:1px solid var(--rule);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:.84rem;}
+  .audio-item audio{flex:1;height:32px;}
+  .audio-del{background:none;border:none;cursor:pointer;font-size:1rem;color:var(--muted);}
+  .audio-del:hover{color:var(--accent);}
+
+  @media(max-width:600px){
+    .row.col3{grid-template-columns:1fr 1fr;} .row.col2{grid-template-columns:1fr;}
+    .foto-grid{grid-template-columns:repeat(2,1fr);}
+    header{flex-direction:column;align-items:flex-start;}
+    .actions{flex-wrap:wrap;justify-content:center;}
+  }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<header>
+  <div><h1>Vistoria <span>Técnica</span><br>de Campo</h1></div>
+  <div style="text-align:right">
+    <div class="doc-num" id="docNum">VT-2026-001</div>
+    <div style="margin-top:6px"><span class="status-badge badge-rascunho" id="statusBadge">● RASCUNHO</span></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="openTab('ident',this)">📋 Identificação</button>
+  <button class="tab" onclick="openTab('assuntos',this)">💬 Assuntos</button>
+  <button class="tab" onclick="openTab('check',this)">✅ Checklist</button>
+  <button class="tab" onclick="openTab('fotos',this)">📷 Fotos</button>
+  <button class="tab" onclick="openTab('ata',this)">📄 Gerar Ata</button>
+</div>
+
+<div class="body">
+
+  <!-- IDENTIFICAÇÃO -->
+  <div id="ident" class="pane active">
+    <div class="card">
+      <div class="card-title">Dados da Vistoria</div>
+      <div class="row col3">
+        <div class="field"><label>Data</label><input type="date" id="data"></div>
+        <div class="field"><label>Hora de início</label><input type="time" id="hora"></div>
+        <div class="field"><label>Nº do Relatório</label><input type="text" id="numRel" placeholder="VT-2026-001" oninput="document.getElementById('docNum').textContent=this.value||'VT-2026-001'"></div>
+      </div>
+      <div class="row col2">
+        <div class="field"><label>Projeto / Obra</label><input type="text" id="projeto" placeholder="Ex: PCI 2026 – Rua das Flores"></div>
+        <div class="field"><label>Tipo de vistoria</label>
+          <select id="tipoVistoria"><option value="">Selecione...</option><option>Vistoria inicial de diagnóstico</option><option>Acompanhamento de obra</option><option>Vistoria de conformidade</option><option>Entrega / Recebimento</option><option>Vistoria emergencial</option></select>
+        </div>
+      </div>
+      <div class="row col1"><div class="field"><label>Endereço / Localização</label><input type="text" id="endereco" placeholder="Logradouro, número, bairro, cidade"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Participantes</div>
+      <div class="row col2">
+        <div class="field"><label>Responsável técnico</label><input type="text" id="respTecnico" placeholder="Nome / CREA"></div>
+        <div class="field"><label>Contratante / Cliente</label><input type="text" id="contratante" placeholder="Nome / Empresa"></div>
+      </div>
+      <div class="row col1"><div class="field"><label>Demais participantes (um por linha)</label><textarea id="participantes" placeholder="Paulo – Engenheiro estrutural&#10;Maria – Representante da prefeitura"></textarea></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Condições Gerais</div>
+      <div class="row col2">
+        <div class="field"><label>Condição climática</label>
+          <select id="clima"><option value="">Selecione...</option><option>☀️ Ensolarado</option><option>⛅ Parcialmente nublado</option><option>☁️ Nublado</option><option>🌧️ Chuva leve</option><option>⛈️ Chuva forte</option></select>
+        </div>
+        <div class="field"><label>Fase da obra / intervenção</label>
+          <select id="fase"><option value="">Selecione...</option><option>Pré-obra (diagnóstico)</option><option>Fundação / terraplanagem</option><option>Estrutura</option><option>Vedações / alvenaria</option><option>Instalações</option><option>Revestimentos / acabamentos</option><option>Urbanização / paisagismo</option><option>Entrega final</option></select>
+        </div>
+      </div>
+      <div class="row col1"><div class="field"><label>Objetivo da visita</label><textarea id="objetivo" placeholder="Descreva brevemente o objetivo desta vistoria..."></textarea></div></div>
+    </div>
+  </div>
+
+  <!-- ASSUNTOS DISCUTIDOS -->
+  <div id="assuntos" class="pane">
+
+    <!-- GRAVADOR Web Speech API -->
+    <div class="card">
+      <div class="card-title">🎙️ Transcrição em Tempo Real</div>
+      <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px">Toque em <strong>Iniciar</strong> e fale normalmente. O texto aparece enquanto você fala, em português. Funciona no Chrome do tablet sem necessidade de servidor.</p>
+
+      <div class="recorder-wrap">
+        <div class="rec-controls">
+          <button class="rec-btn idle" id="recBtn" onclick="toggleSpeech()">🎙️</button>
+          <div class="rec-info">
+            <div class="rec-status" id="recStatus">Pronto para transcrever</div>
+            <div class="rec-timer" id="recTimer">00:00</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="rec-mini-btn danger" id="btnStop" onclick="stopSpeech()" disabled>⏹ Parar</button>
+            <button class="rec-mini-btn" onclick="clearTranscricao()">🗑 Limpar</button>
+          </div>
+        </div>
+        <!-- Feed ao vivo -->
+        <div class="live-feed" id="liveFeed">
+          <span id="finalText"></span><span class="interim" id="interimText"></span>
+        </div>
+      </div>
+
+      <!-- Transcrição acumulada -->
+      <div class="transcription-box" style="margin-top:16px">
+        <label>
+          Transcrição acumulada
+          <span style="font-size:.65rem;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#4c1d95;font-weight:700;margin-left:4px">editável</span>
+        </label>
+        <textarea id="transcricao" placeholder="O texto transcrito vai aparecendo aqui. Você pode editar livremente."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="rec-mini-btn primary" onclick="addAssuntosFromTranscricao()">🤖 Extrair assuntos com IA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSUNTOS MANUAIS -->
+    <div class="card">
+      <div class="card-title">📋 Assuntos Discutidos</div>
+      <p style="font-size:.84rem;color:var(--muted);margin-bottom:14px">Adicione manualmente ou extraia da transcrição acima.</p>
+      <div class="assunto-list" id="assuntoList"></div>
+      <button onclick="addAssunto()" class="btn" style="margin-top:12px;background:transparent;color:var(--ink);border:1.5px solid var(--rule)">+ Adicionar assunto</button>
+    </div>
+
+    <!-- DECISÕES / ENCAMINHAMENTOS RÁPIDOS -->
+    <div class="card">
+      <div class="card-title">⚡ Decisões Tomadas na Reunião</div>
+      <div class="field"><textarea id="decisoes" style="min-height:100px" placeholder="Ex: Decidido ampliar prazo de entrega em 15 dias.&#10;Aprovada troca do revestimento da fachada norte."></textarea></div>
+    </div>
+
+  </div>
+
+  <!-- CHECKLIST -->
+  <div id="check" class="pane">
+    <div class="card">
+      <div class="card-title">Progresso do Checklist</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-label"><span id="progressText">0 itens verificados</span><span id="progressPct">0%</span></div>
+      <div style="display:flex;gap:16px;margin-top:12px;font-size:.8rem;">
+        <span>✅ <span id="cntOk">0</span> Conforme</span>
+        <span>❌ <span id="cntNok">0</span> Não conforme</span>
+        <span>➖ <span id="cntNa">0</span> N/A</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Segurança do Canteiro</div>
+      <div id="ci1" class="cl-item"><div class="cl-num">1</div><div><div class="cl-label">EPI obrigatórios em uso</div><div class="cl-note">Capacete, colete, botina, óculos</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci1','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci1','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci1','na',this)">➖</button></div></div>
+      <div id="ci2" class="cl-item"><div class="cl-num">2</div><div><div class="cl-label">Sinalização e isolamento do canteiro</div><div class="cl-note">Tapumes, cones, fita, placa de obra</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci2','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci2','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci2','na',this)">➖</button></div></div>
+      <div id="ci3" class="cl-item"><div class="cl-num">3</div><div><div class="cl-label">Extintores e saídas de emergência livres</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci3','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci3','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci3','na',this)">➖</button></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Documentação e Licenças</div>
+      <div id="ci4" class="cl-item"><div class="cl-num">4</div><div><div class="cl-label">Alvará de obra / licença de intervenção</div><div class="cl-note">Afixado em local visível</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci4','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci4','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci4','na',this)">➖</button></div></div>
+      <div id="ci5" class="cl-item"><div class="cl-num">5</div><div><div class="cl-label">Projeto aprovado disponível no local</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci5','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci5','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci5','na',this)">➖</button></div></div>
+      <div id="ci6" class="cl-item"><div class="cl-num">6</div><div><div class="cl-label">ART / RRT assinada e recolhida</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci6','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci6','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci6','na',this)">➖</button></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Conformidade Técnica / Urbanística</div>
+      <div id="ci7"  class="cl-item"><div class="cl-num">7</div><div><div class="cl-label">Implantação conforme projeto aprovado</div><div class="cl-note">Alinhamento, recuos, gabarito</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci7','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci7','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci7','na',this)">➖</button></div></div>
+      <div id="ci8"  class="cl-item"><div class="cl-num">8</div><div><div class="cl-label">Calçadas e acessibilidade preservadas</div><div class="cl-note">Piso tátil, rampas, largura mínima</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci8','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci8','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci8','na',this)">➖</button></div></div>
+      <div id="ci9"  class="cl-item"><div class="cl-num">9</div><div><div class="cl-label">Drenagem e escoamento adequados</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci9','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci9','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci9','na',this)">➖</button></div></div>
+      <div id="ci10" class="cl-item"><div class="cl-num">10</div><div><div class="cl-label">Vegetação / arborização respeitada</div><div class="cl-note">Supressão autorizada, proteção de raízes</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci10','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci10','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci10','na',this)">➖</button></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Qualidade de Execução</div>
+      <div id="ci11" class="cl-item"><div class="cl-num">11</div><div><div class="cl-label">Materiais utilizados conforme especificação</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci11','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci11','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci11','na',this)">➖</button></div></div>
+      <div id="ci12" class="cl-item"><div class="cl-num">12</div><div><div class="cl-label">Cronograma físico em dia</div><div class="cl-note">% executado vs. % previsto</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci12','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci12','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci12','na',this)">➖</button></div></div>
+      <div id="ci13" class="cl-item"><div class="cl-num">13</div><div><div class="cl-label">Ausência de patologias visíveis</div><div class="cl-note">Fissuras, recalques, infiltrações</div></div><div class="cl-btns"><button class="cl-btn" onclick="setStatus('ci13','ok',this)">✅</button><button class="cl-btn" onclick="setStatus('ci13','nok',this)">❌</button><button class="cl-btn" onclick="setStatus('ci13','na',this)">➖</button></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Não conformidades — Detalhamento</div>
+      <div class="field"><label>Descreva as não conformidades identificadas</label>
+        <textarea id="naoConf" style="min-height:120px" placeholder="Item 8 – Calçada bloqueada por entulho. Recomendação: remoção imediata."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOTOS -->
+  <div id="fotos" class="pane">
+    <div class="card">
+      <div class="card-title">Registro Fotográfico</div>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">Toque em um slot para adicionar foto. As imagens e legendas serão incluídas no PDF.</p>
+      <div class="foto-grid" id="fotoGrid"></div>
+      <button onclick="addFotoSlot()" class="btn" style="margin-top:14px;background:transparent;color:var(--ink);border:1.5px solid var(--rule)">+ Adicionar foto</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Legendas das Fotos</div>
+      <div class="foto-legendas" id="fotoLegendasBox"></div>
+    </div>
+  </div>
+
+  <!-- ATA -->
+  <div id="ata" class="pane">
+    <div class="card">
+      <div class="card-title">Conclusão e Encaminhamentos</div>
+      <div class="row col2">
+        <div class="field"><label>Resultado geral da vistoria</label>
+          <select id="resultado"><option value="">Selecione...</option><option>✅ Aprovada sem ressalvas</option><option>⚠️ Aprovada com ressalvas</option><option>❌ Reprovada — paralisação recomendada</option><option>🔄 Pendente — nova vistoria necessária</option></select>
+        </div>
+        <div class="field"><label>Prazo para regularização</label><input type="date" id="prazoReg"></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Encaminhamentos e responsáveis</label>
+        <textarea id="encaminhamentos" style="min-height:100px" placeholder="1. Liberar calçada em 48h (resp.: João Silva)&#10;2. Apresentar ART até 15/07/2026"></textarea>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Observações finais</label>
+        <textarea id="obsFinal" placeholder="Próxima vistoria agendada para..."></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Prévia da Ata</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn btn-ok" onclick="gerarAta()">⚙️ Gerar Ata</button>
+        <button class="btn btn-pdf" onclick="salvarPDF()" id="btnPDF" style="display:none">📄 Salvar como PDF</button>
+        <button class="btn btn-copy" onclick="copiarAta()" id="btnCopiar" style="display:none">📋 Copiar texto</button>
+      </div>
+      <div class="preview-box" id="preview"></div>
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<div class="actions">
+  <button class="btn btn-ghost" onclick="limpar()">🗑 Limpar</button>
+  <button class="btn btn-ok" onclick="concluir()">✅ Concluir vistoria</button>
+</div>
+
+<script>
+// ── Tabs ──
+function openTab(id,btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Init ──
+(function(){
+  const d=new Date(), pad=n=>String(n).padStart(2,'0');
+  document.getElementById('data').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  document.getElementById('hora').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  addAssunto(); addAssunto(); // start with 2 blank assuntos
+})();
+
+// ── Checklist ──
+const statusMap={};
+const TOTAL=13;
+function setStatus(id,st,btn){
+  const item=document.getElementById(id);
+  item.classList.remove('ok','nok','na'); item.classList.add(st);
+  item.querySelectorAll('.cl-btn').forEach(b=>b.classList.remove('active-ok','active-nok','active-na'));
+  btn.classList.add(`active-${st}`); statusMap[id]=st; updateProgress();
+}
+function updateProgress(){
+  const vals=Object.values(statusMap);
+  const ok=vals.filter(v=>v==='ok').length, nok=vals.filter(v=>v==='nok').length, na=vals.filter(v=>v==='na').length;
+  const pct=vals.length?Math.round(vals.length/TOTAL*100):0;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressText').textContent=`${vals.length} de ${TOTAL} itens verificados`;
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('cntOk').textContent=ok;
+  document.getElementById('cntNok').textContent=nok;
+  document.getElementById('cntNa').textContent=na;
+}
+
+// ── Assuntos ──
+let assuntoCount=0;
+function addAssunto(texto=''){
+  assuntoCount++;
+  const list=document.getElementById('assuntoList');
+  const row=document.createElement('div');
+  row.className='assunto-row'; row.id='arow'+assuntoCount;
+  row.innerHTML=`<div class="assunto-num">${list.children.length+1}</div>
+    <input class="assunto-input" id="assunto${assuntoCount}" placeholder="Descreva o assunto discutido..." value="${texto.replace(/"/g,'&quot;')}">
+    <button class="assunto-del" onclick="removeAssunto('arow${assuntoCount}')">✕</button>`;
+  list.appendChild(row);
+  if(texto) row.querySelector('input').value=texto;
+}
+function removeAssunto(id){
+  document.getElementById(id)?.remove();
+  // renumber
+  document.querySelectorAll('#assuntoList .assunto-num').forEach((el,i)=>el.textContent=i+1);
+}
+function addAssuntosFromTranscricao(){
+  const txt=document.getElementById('transcricao').value.trim();
+  if(!txt){showToast('⚠️ Transcrição vazia'); return;}
+  transcribeToAssuntos(txt);
+}
+
+// ── WEB SPEECH API ──
+let recognition=null, recInterval=null, recSeconds=0, isListening=false, finalTranscript='';
+
+function initSpeech(){
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){ showToast('⚠️ Seu navegador não suporta reconhecimento de voz. Use Chrome.'); return null; }
+  const r=new SpeechRecognition();
+  r.lang='pt-BR';
+  r.continuous=true;
+  r.interimResults=true;
+  r.maxAlternatives=1;
+
+  r.onstart=()=>{
+    isListening=true;
+    document.getElementById('liveFeed').classList.add('show');
+    setRecUI(true);
+    recSeconds=0;
+    recInterval=setInterval(()=>{ recSeconds++; updateTimer(); },1000);
+  };
+
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal){
+        finalTranscript+=t+' ';
+        document.getElementById('finalText').textContent=finalTranscript;
+        // also append to main textarea
+        const ta=document.getElementById('transcricao');
+        ta.value=(ta.value?ta.value.trimEnd()+' ':'')+t.trim()+' ';
+      } else { interim=t; }
+    }
+    document.getElementById('interimText').textContent=interim;
+  };
+
+  r.onerror=e=>{
+    if(e.error==='no-speech') return; // normal, ignora
+    if(e.error==='not-allowed'){ showToast('⚠️ Permita o microfone no Chrome e recarregue'); }
+    else { showToast('⚠️ Erro: '+e.error); }
+    stopSpeech();
+  };
+
+  r.onend=()=>{
+    // se ainda deveria estar escutando, reinicia (Chrome para após silêncio)
+    if(isListening){ try{ r.start(); }catch(e){} }
+  };
+  return r;
+}
+
+function toggleSpeech(){
+  if(isListening){ stopSpeech(); }
+  else { startSpeech(); }
+}
+
+function startSpeech(){
+  recognition=initSpeech();
+  if(!recognition) return;
+  finalTranscript='';
+  document.getElementById('finalText').textContent='';
+  document.getElementById('interimText').textContent='';
+  try{ recognition.start(); }
+  catch(e){ showToast('⚠️ Não foi possível iniciar. Verifique permissão do microfone.'); }
+}
+
+function stopSpeech(){
+  isListening=false;
+  clearInterval(recInterval);
+  if(recognition){ try{ recognition.stop(); }catch(e){} recognition=null; }
+  document.getElementById('interimText').textContent='';
+  setRecUI(false);
+  showToast('✅ Transcrição salva!');
+}
+
+function clearTranscricao(){
+  document.getElementById('transcricao').value='';
+  document.getElementById('finalText').textContent='';
+  document.getElementById('interimText').textContent='';
+  finalTranscript='';
+}
+
+function setRecUI(on){
+  const btn=document.getElementById('recBtn');
+  const status=document.getElementById('recStatus');
+  const btnStop=document.getElementById('btnStop');
+  if(on){
+    btn.className='rec-btn recording'; btn.textContent='⏺';
+    status.textContent='Transcrevendo…'; status.style.color='var(--rec)';
+    btnStop.disabled=false;
+  } else {
+    btn.className='rec-btn idle'; btn.textContent='🎙️';
+    status.textContent='Pronto para transcrever'; status.style.color='';
+    btnStop.disabled=true;
+    document.getElementById('recTimer').textContent='00:00';
+    document.getElementById('liveFeed').classList.remove('show');
+  }
+}
+
+function updateTimer(){
+  const m=String(Math.floor(recSeconds/60)).padStart(2,'0');
+  const s=String(recSeconds%60).padStart(2,'0');
+  document.getElementById('recTimer').textContent=`${m}:${s}`;
+}
+
+// ── Extrair assuntos da transcrição via IA ──
+async function transcribeToAssuntos(texto){
+  showToast('🤖 Extraindo assuntos com IA…');
+  try {
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`Você extrai assuntos discutidos de transcrições de vistorias técnicas de obra/urbanismo.
+Retorne APENAS um JSON no formato: {"assuntos": ["assunto 1", "assunto 2", ...]}
+Cada assunto deve ser uma frase curta e objetiva (máximo 15 palavras).
+Liste entre 3 e 10 assuntos principais. Sem comentários, apenas o JSON.`,
+        messages:[{role:'user', content:`Extraia os assuntos principais desta transcrição de vistoria:\n\n${texto}`}]
+      })
+    });
+    const data=await response.json();
+    const raw=data.content?.find(b=>b.type==='text')?.text||'{}';
+    const clean=raw.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+    const lista=parsed.assuntos||[];
+    if(lista.length){
+      lista.forEach(a=>addAssunto(a));
+      showToast(`✅ ${lista.length} assuntos extraídos!`);
+    } else {
+      showToast('⚠️ Nenhum assunto identificado');
+    }
+  } catch(e){
+    showToast('⚠️ Erro ao extrair assuntos. Adicione manualmente.');
+  }
+}
+
+// ── Fotos ──
+let fotoCount=6;
+const fotoData={};
+function buildFotoSlots(n){
+  const grid=document.getElementById('fotoGrid');
+  const legBox=document.getElementById('fotoLegendasBox');
+  grid.innerHTML=''; legBox.innerHTML='';
+  for(let i=1;i<=n;i++){
+    const key='foto'+i;
+    const slot=document.createElement('div');
+    slot.className='foto-slot'; slot.id=key;
+    slot.innerHTML=`<div class="foto-ico">📷</div><span>Foto ${i}</span><input type="file" accept="image/*" capture="environment" onchange="loadFoto(this,'${key}',${i})">`;
+    if(fotoData[key]?.src){
+      const img=document.createElement('img'); img.src=fotoData[key].src; slot.appendChild(img);
+    }
+    grid.appendChild(slot);
+    const row=document.createElement('div');
+    row.className='foto-leg-row';
+    row.innerHTML=`<div class="foto-leg-num">Foto ${i}</div><input class="foto-leg-input" id="leg${key}" placeholder="Legenda da foto ${i}..." value="${fotoData[key]?.leg||''}" oninput="fotoData['${key}']=(fotoData['${key}']||{});fotoData['${key}'].leg=this.value">`;
+    legBox.appendChild(row);
+  }
+}
+buildFotoSlots(fotoCount);
+function addFotoSlot(){ fotoCount++; buildFotoSlots(fotoCount); }
+function loadFoto(input,key){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{ if(!fotoData[key]) fotoData[key]={}; fotoData[key].src=e.target.result; buildFotoSlots(fotoCount); };
+  reader.readAsDataURL(file);
+}
+
+// ── Helpers ──
+function val(id){return(document.getElementById(id)||{}).value||'';}
+function fmt(str){if(!str)return'—';const[y,m,d]=str.split('-');return`${d}/${m}/${y}`;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+let ataTexto='';
+
+function getAssuntos(){
+  return Array.from(document.querySelectorAll('#assuntoList .assunto-input'))
+    .map((el,i)=>el.value.trim()).filter(Boolean)
+    .map((txt,i)=>`  ${i+1}. ${txt}`).join('\n') || '  —';
+}
+
+function buildAta(){
+  const checks=Object.entries(statusMap).map(([k,v])=>{
+    const num=k.replace('ci','');
+    const label=document.querySelector(`#${k} .cl-label`)?.textContent||'';
+    return`  ${v==='ok'?'[OK]':v==='nok'?'[NC]':'[NA]'} Item ${String(num).padStart(2,' ')}: ${label}`;
+  }).join('\n')||'  (nenhum item verificado)';
+  const ok=Object.values(statusMap).filter(v=>v==='ok').length;
+  const nok=Object.values(statusMap).filter(v=>v==='nok').length;
+  const na=Object.values(statusMap).filter(v=>v==='na').length;
+  const fotosTexto=Array.from({length:fotoCount},(_,i)=>{
+    const key='foto'+(i+1); const d=fotoData[key];
+    const leg=(d&&d.leg)||''; const temImg=!!(d&&d.src);
+    return`  Foto ${i+1}: ${temImg?'[imagem registrada]':'[sem imagem]'}${leg?' — '+leg:''}`;
+  }).join('\n');
+
+  return`ATA DE VISTORIA TECNICA DE CAMPO
+================================================================
+
+N. do Relatorio : ${val('numRel')||document.getElementById('docNum').textContent}
+Data            : ${fmt(val('data'))}
+Hora            : ${val('hora')||'—'}
+Tipo            : ${val('tipoVistoria')||'—'}
+
+PROJETO / OBRA
+  Nome    : ${val('projeto')||'—'}
+  Endereco: ${val('endereco')||'—'}
+  Fase    : ${val('fase')||'—'}
+  Clima   : ${val('clima')||'—'}
+
+PARTICIPANTES
+  Resp. tecnico : ${val('respTecnico')||'—'}
+  Contratante   : ${val('contratante')||'—'}
+  Outros        : ${val('participantes').replace(/\n/g,'\n                ')||'—'}
+
+OBJETIVO DA VISITA
+  ${val('objetivo')||'—'}
+
+================================================================
+ASSUNTOS DISCUTIDOS
+${getAssuntos()}
+
+DECISOES TOMADAS
+  ${val('decisoes').replace(/\n/g,'\n  ')||'—'}
+
+${val('transcricao')?`TRANSCRICAO DA REUNIAO\n  ${val('transcricao').replace(/\n/g,'\n  ')}\n\n`:''}================================================================
+CHECKLIST  |  Conformes: ${ok}   Nao conformes: ${nok}   N/A: ${na}
+
+${checks}
+
+NAO CONFORMIDADES DETALHADAS
+${val('naoConf')?'  '+val('naoConf').replace(/\n/g,'\n  '):'  Nenhuma registrada.'}
+
+================================================================
+CONCLUSAO
+  Resultado geral  : ${val('resultado')||'—'}
+  Prazo regulariz. : ${fmt(val('prazoReg'))}
+
+ENCAMINHAMENTOS
+  ${val('encaminhamentos').replace(/\n/g,'\n  ')||'—'}
+
+OBSERVACOES FINAIS
+  ${val('obsFinal')||'—'}
+
+================================================================
+REGISTRO FOTOGRAFICO
+${fotosTexto}
+
+================================================================
+Documento gerado em ${new Date().toLocaleString('pt-BR')}`.trim();
+}
+
+function gerarAta(){
+  ataTexto=buildAta();
+  const box=document.getElementById('preview');
+  box.textContent=ataTexto; box.classList.add('show');
+  document.getElementById('btnPDF').style.display='flex';
+  document.getElementById('btnCopiar').style.display='flex';
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function buildFotosHTML(){
+  const items=[];
+  for(let i=1;i<=fotoCount;i++){
+    const key='foto'+i; const d=fotoData[key];
+    if(!d||!d.src) continue;
+    items.push(`<div class="foto-item"><img src="${d.src}" alt="Foto ${i}"><div class="foto-cap"><strong>Foto ${i}</strong>${d.leg?' — '+esc(d.leg):''}</div></div>`);
+  }
+  if(!items.length) return'<p style="color:#7a7060;font-size:10pt">Nenhuma foto registrada.</p>';
+  return`<div class="fotos-grid">${items.join('')}</div>`;
+}
+
+function salvarPDF(){
+  if(!ataTexto) gerarAta();
+  const nomeDoc=val('numRel')||document.getElementById('docNum').textContent||'vistoria';
+  const projeto=val('projeto')||'Vistoria Técnica';
+  const dataStr=fmt(val('data'));
+  const temFotos=Array.from({length:fotoCount},(_,i)=>fotoData['foto'+(i+1)]?.src).some(Boolean);
+
+  const html=`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nomeDoc)}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;color:#0f1923;background:white;padding:40px 48px;font-size:10.5pt;line-height:1.75;}
+  h1{font-family:'Syne',sans-serif;font-size:17pt;font-weight:800;margin-bottom:2px;}
+  h1 span{color:#c8441a;}
+  .sub{font-size:9pt;color:#7a7060;margin-bottom:20px;font-family:'DM Mono',monospace;}
+  hr{border:none;border-top:2px solid #c8441a;margin:16px 0;}
+  pre{font-family:'DM Mono',monospace;font-size:9pt;white-space:pre-wrap;line-height:1.75;color:#1a1a2e;}
+  .section-fotos{margin-top:32px;}
+  .section-fotos h2{font-family:'Syne',sans-serif;font-size:11pt;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#c8441a;border-bottom:1px solid #d4c9b0;padding-bottom:8px;margin-bottom:16px;}
+  .fotos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .foto-item img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid #d4c9b0;display:block;}
+  .foto-cap{font-size:8.5pt;color:#4b5563;margin-top:6px;font-family:'DM Mono',monospace;line-height:1.4;}
+  .footer{margin-top:32px;font-size:8pt;color:#7a7060;font-family:'DM Mono',monospace;border-top:1px solid #d4c9b0;padding-top:10px;}
+  @media print{body{padding:20px 28px;}@page{margin:1.5cm;size:A4;}.fotos-grid{grid-template-columns:repeat(2,1fr);}}
+</style></head><body>
+<h1>Vistoria <span>Técnica</span> de Campo</h1>
+<div class="sub">${esc(projeto)} &nbsp;|&nbsp; ${dataStr}</div>
+<hr>
+<pre>${esc(ataTexto)}</pre>
+${temFotos?`<div class="section-fotos"><h2>Registro Fotográfico</h2>${buildFotosHTML()}</div>`:''}
+<div class="footer">Gerado em ${new Date().toLocaleString('pt-BR')} &nbsp;|&nbsp; ${esc(nomeDoc)}</div>
+<script>window.onload=function(){setTimeout(function(){window.print();},700);};<\/script>
+</body></html>`;
+
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const win=window.open(url,'_blank');
+  if(!win){
+    const a=document.createElement('a'); a.href=url; a.download=nomeDoc+'.html'; a.click();
+    showToast('Arquivo baixado — abra e escolha "Salvar como PDF"');
+  } else {
+    showToast('📄 Use "Salvar como PDF" no diálogo de impressão');
+  }
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function copiarAta(){
+  if(!ataTexto) gerarAta();
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(ataTexto).then(()=>showToast('📋 Texto copiado!'));
+  } else {
+    const ta=document.createElement('textarea'); ta.value=ataTexto;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('📋 Texto copiado!');
+  }
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+function concluir(){
+  document.getElementById('statusBadge').className='status-badge badge-concluido';
+  document.getElementById('statusBadge').textContent='● CONCLUÍDO';
+  gerarAta(); openTab('ata',document.querySelectorAll('.tab')[4]);
+}
+
+function limpar(){
+  if(!confirm('Limpar todos os dados desta vistoria?')) return;
+  document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea').forEach(el=>el.value='');
+  document.querySelectorAll('.cl-item').forEach(el=>el.classList.remove('ok','nok','na'));
+  document.querySelectorAll('.cl-btn').forEach(el=>el.classList.remove('active-ok','active-nok','active-na'));
+  Object.keys(statusMap).forEach(k=>delete statusMap[k]);
+  Object.keys(fotoData).forEach(k=>delete fotoData[k]);
+  updateProgress();
+  document.getElementById('preview').classList.remove('show');
+  document.getElementById('btnPDF').style.display='none';
+  document.getElementById('btnCopiar').style.display='none';
+  document.getElementById('statusBadge').className='status-badge badge-rascunho';
+  document.getElementById('statusBadge').textContent='● RASCUNHO';
+  document.getElementById('assuntoList').innerHTML='';
+  ataTexto=''; assuntoCount=0;
+  if(isListening) stopSpeech();
+  finalTranscript='';
+  buildFotoSlots(6); addAssunto(); addAssunto();
+}
+</script>
+</body></html>
